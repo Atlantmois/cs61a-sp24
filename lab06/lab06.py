@@ -6,7 +6,7 @@ class Transaction:
 
     def changed(self):
         """Return whether the transaction resulted in a changed balance."""
-        "*** YOUR CODE HERE ***"
+        return self.before != self.after
 
     def report(self):
         """Return a string describing the transaction.
@@ -20,7 +20,8 @@ class Transaction:
         """
         msg = 'no change'
         if self.changed():
-            "*** YOUR CODE HERE ***"
+            trend = "increased" if self.before < self.after else "decreased"
+            msg = trend + f" {self.before}->{self.after}"
         return str(self.id) + ': ' + msg
 
 class Account:
@@ -67,21 +68,30 @@ class Account:
     def __init__(self, account_holder):
         self.balance = 0
         self.holder = account_holder
+        self.transactions = []
+
+    def _record(self, before, after):
+        self.transactions.append(Transaction(len(self.transactions), before, after))
 
     def deposit(self, amount):
         """Increase the account balance by amount, add the deposit
         to the transaction history, and return the new balance.
         """
+        before = self.balance
         self.balance = self.balance + amount
+        self._record(before, self.balance)
         return self.balance
 
     def withdraw(self, amount):
         """Decrease the account balance by amount, add the withdraw
         to the transaction history, and return the new balance.
         """
+        before = self.balance
         if amount > self.balance:
+            self._record(before, before)
             return 'Insufficient funds'
         self.balance = self.balance - amount
+        self._record(before, self.balance)
         return self.balance
 
 
@@ -108,11 +118,11 @@ class Server:
 
     def send(self, email):
         """Append the email to the inbox of the client it is addressed to."""
-        ____.inbox.append(email)
+        self.clients[email.recipient_name].inbox.append(email)
 
     def register_client(self, client):
         """Add a client to the dictionary of clients."""
-        ____[____] = ____
+        self.clients[client.name] = client
 
 class Client:
     """A client has a server, a name (str), and an inbox (list).
@@ -135,11 +145,11 @@ class Client:
         self.inbox = []
         self.server = server
         self.name = name
-        server.register_client(____)
+        server.register_client(self)
 
     def compose(self, message, recipient_name):
         """Send an email with the given message to the recipient."""
-        email = Email(message, ____, ____)
+        email = Email(message, self, recipient_name)
         self.server.send(email)
 
 
@@ -176,7 +186,12 @@ def make_change(amount, coins):
     rest = remove_one(coins, smallest)
     if amount < smallest:
         return None
-    "*** YOUR CODE HERE ***"
+    if amount == smallest:
+        return [smallest]
+    with_smallest = make_change(amount - smallest, rest)
+    if with_smallest is not None:
+        return [smallest] + with_smallest
+    return make_change(amount, rest)
 
 def remove_one(coins, coin):
     """Remove one coin from a dictionary of coins. Return a new dictionary,
@@ -271,5 +286,9 @@ class ChangeMachine:
 
     def change(self, coin):
         """Return change for coin, removing the result from self.coins."""
-        "*** YOUR CODE HERE ***"
+        self.coins[coin] = self.coins.get(coin, 0) + 1
+        result = make_change(coin, self.coins)
+        for c in result:
+            self.coins = remove_one(self.coins, c)
+        return result
 
